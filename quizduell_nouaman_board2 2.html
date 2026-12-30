@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quizduell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c1633; --panel:#15244f; --panel2:#1c2f66; --cell:#2347b5; --cell-hi:#3159d8;
+  --gold:#ffc83d; --ink:#f6f2e7; --muted:#a3b3da; --used:#222c4a;
+  --t0:#ff6b57; --t1:#3ddc97; --t2:#8f7bff; --t3:#4cc3ff; --bad:#ff7a7a; --good:#4be0a0;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.45 'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:16px 14px calc(60px + env(safe-area-inset-bottom))}
+h1,h2,.display{font-family:'Alfa Slab One',Impact,'Arial Black',sans-serif;font-weight:400;letter-spacing:.01em}
+h1{font-size:28px;margin:0;color:var(--gold)}
+h2{font-size:22px;margin:22px 0 10px}
+p{margin:.4em 0}
+.muted{color:var(--muted)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.chip{background:var(--panel);border:1px solid #2c3f7c;border-radius:999px;padding:6px 14px;font-weight:700}
+.chip b{font-family:'Alfa Slab One',Impact,sans-serif;font-weight:400;color:var(--gold);letter-spacing:.12em;margin-left:6px}
+.btn{appearance:none;border:0;border-radius:10px;padding:12px 18px;font:700 17px/1.2 'Barlow',system-ui,sans-serif;background:var(--gold);color:#1a1400;cursor:pointer;min-height:46px}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(1px)}
+.btn.sec{background:var(--panel2);color:var(--ink);border:1px solid #34498c}
+.btn.good{background:var(--good);color:#04241a}
+.btn.bad{background:var(--bad);color:#2b0505}
+.btn.small{padding:6px 10px;min-height:34px;font-size:15px}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,textarea{width:100%;background:#0a1230;color:var(--ink);border:1px solid #34498c;border-radius:10px;padding:12px 14px;font:600 18px 'Barlow',system-ui,sans-serif}
+textarea{font:500 14px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:260px}
+label{display:block;margin:12px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card{background:var(--panel);border-radius:14px;padding:18px}
+.home{max-width:440px;margin:8vh auto 0;text-align:center}
+.home h1{font-size:46px;margin-bottom:6px}
+.home .btn{width:100%;margin-top:12px}
+.banner{background:#3a2d0b;border:1px solid var(--gold);border-radius:10px;padding:10px 14px;margin:0 0 14px}
+
+/* Teams */
+.teams{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;margin-bottom:16px}
+.team{background:var(--panel);border-top:6px solid var(--c);border-radius:10px;padding:10px 12px;min-width:0}
+.team.turn{box-shadow:0 0 0 3px var(--c)}
+.tname{font-weight:700;overflow-wrap:anywhere}
+.tsub{font-size:14px;color:var(--muted);min-height:20px}
+.score{font-family:'Alfa Slab One',Impact,sans-serif;font-size:clamp(26px,6vw,40px);line-height:1.1}
+.score.neg{color:var(--bad)}
+.adj{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+
+/* Board */
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.cat{background:#102468;border-radius:8px;padding:8px 4px;min-height:58px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:clamp(10px,2.3vw,16px);line-height:1.15;overflow-wrap:anywhere;hyphens:auto}
+.cell{appearance:none;border:0;border-radius:8px;background:var(--cell);color:var(--gold);font-family:'Alfa Slab One',Impact,sans-serif;font-size:clamp(14px,4.3vw,36px);height:clamp(52px,10vw,88px);cursor:pointer}
+.cell:not(:disabled):hover{background:var(--cell-hi)}
+.cell:disabled{cursor:default;opacity:.85}
+.cell.used{background:var(--used);color:#8190b8;opacity:1}
+
+/* Question */
+.qcard{background:var(--panel);border-radius:16px;padding:22px}
+.qmeta{color:var(--gold);font-weight:700}
+.qtext{font-size:clamp(24px,5vw,38px);line-height:1.22;font-weight:700;margin:10px 0 6px}
+.status{font-size:19px;font-weight:700;margin:14px 0}
+.notice{color:var(--muted)}
+.answer{background:#0a1230;border-radius:10px;padding:12px 14px;margin:12px 0}
+.answer b{color:var(--gold)}
+.big{font-size:24px;font-weight:700}
+.buzzwrap{display:flex;justify-content:center;margin:22px 0 8px}
+.buzz{appearance:none;width:min(76vw,300px);aspect-ratio:1;border-radius:50%;background:var(--c);color:#101010;border:10px solid rgba(255,255,255,.28);font-family:'Alfa Slab One',Impact,sans-serif;font-size:clamp(34px,10vw,52px);cursor:pointer;box-shadow:0 10px 0 rgba(0,0,0,.35)}
+.buzz:active{transform:translateY(6px);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+
+.qimg{display:block;max-width:100%;max-height:46vh;object-fit:contain;border-radius:10px;margin:12px 0}
+.qimg.broken{padding:14px;border:1px dashed var(--muted);color:var(--muted)}
+
+/* Lobby */
+.cols{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:10px}
+.col{background:var(--panel);border-top:6px solid var(--c);border-radius:10px;padding:12px;min-width:0}
+.pl{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 0;border-top:1px solid #2a3c78;flex-wrap:wrap}
+.pl span{overflow-wrap:anywhere}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}
+.rank{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #2a3c78}
+.rank .score{margin-left:auto}
+details{margin-top:28px}
+summary{cursor:pointer;font-weight:700;color:var(--muted)}
+
+@media (max-width:620px){
+  .teams,.cols{grid-template-columns:1fr}
+  .teams{gap:6px}
+  .team{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .team .tname{flex:1}
+  .score{font-size:28px}
+  .qcard{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<audio id="snd" preload="auto" playsinline></audio>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ============================================================
+   KONFIGURATION
+   ============================================================ */
+const FB_CONFIG = {
+  apiKey: "AIzaSyDf3EHWkWuznnA9KwsXq0MuNp_FeKotYtw",
+  authDomain: "quizduell-11bce.firebaseapp.com",
+  projectId: "quizduell-11bce",
+  storageBucket: "quizduell-11bce.firebasestorage.app",
+  messagingSenderId: "724834377915",
+  appId: "1:724834377915:web:ae8322bffb08bf70d3099e"
+};
+// Die Datenbank-URL steht oben in der Firebase-Konsole unter Build > Realtime Database.
+// Wenn du sie hier einträgst, wird sie zuerst probiert. Sonst werden die üblichen Regionen automatisch getestet.
+const DB_URL = "";
+const CANDIDATES = [
+  "https://quizduell-11bce-default-rtdb.europe-west1.firebasedatabase.app",
+  "https://quizduell-11bce-default-rtdb.firebaseio.com",
+  "https://quizduell-11bce-default-rtdb.asia-southeast1.firebasedatabase.app"
+];
+
+/* ============================================================
+   TESTFRAGEN (im Host-Bereich unter "Fragen bearbeiten" änderbar)
+   ============================================================ */
+const NC = 6, NR = 4, POINTS = [100,200,300,500];
+// Optionale Felder pro Frage: img (Bilddatei), audio (Audiodatei), pts (eigene Punktzahl)
+const DEFAULT_Q = {cats:[
+ {name:"Sport",qs:[
+  {q:"Welches Land hat die Fußball-Weltmeisterschaft am häufigsten gewonnen?",a:"Brasilien"},
+  {q:"Welches Land hat die meisten Medaillen in der Geschichte der Olympischen Sommerspiele gewonnen?",a:"USA"},
+  {q:"Wie hieß Muhammad Ali mit bürgerlichem Namen vor seiner Namensänderung?",a:"Cassius Marcellus Clay Jr.",img:"ali.jpg"},
+  {q:"Wie heißt die berühmteste Trophäe der nordamerikanischen Eishockeyliga NHL?",a:"Stanley Cup"}]},
+ {name:"Geschichte",qs:[
+  {q:"In welchem Jahr fiel die Berliner Mauer?",a:"1989"},
+  {q:"Wer war der erste Bundeskanzler der Bundesrepublik Deutschland?",a:"Konrad Adenauer"},
+  {q:"In welchem Jahr fand die erste Mondlandung statt?",a:"1969"},
+  {q:"Wer war der erste römische Kaiser?",a:"Augustus"}]},
+ {name:"Filme und Serien",qs:[
+  {q:"Wie heißt der kleine grüne Jedi-Meister aus Star Wars?",a:"Yoda"},
+  {q:"Wer spielt Jack Sparrow in „Fluch der Karibik“?",a:"Johnny Depp"},
+  {q:"Du hörst gleich ein bekanntes Filmintro. Welchem Unternehmen gehört es?",a:"Universal (Universal Studios bzw. Universal Pictures)",audio:"universal.mp3"},
+  {q:"Wie heißt die Hauptfigur der Serie „Squid Game“, die du auf dem Bild siehst?",a:"Seong Gi-hun (Spieler 456)",img:"squidgame.jpg"}]},
+ {name:"Geografie",qs:[
+  {q:"Welcher Fluss fließt durch die meisten Länder der Welt (10)?",a:"Die Donau"},
+  {q:"Zwischen welchen beiden Ländern liegen die Niagarafälle?",a:"USA und Kanada"},
+  {q:"Welches Land hat die meisten Zeitzonen der Erde?",a:"Frankreich (durch die Überseegebiete, Russland hat 11)"},
+  {q:"In welchem Land liegt Timbuktu?",a:"Mali"}]},
+ {name:"Natur und Tiere",qs:[
+  {q:"Welches ist das größte lebende Tier der Erde?",a:"Der Blauwal"},
+  {q:"Welches Tier hat drei Herzen?",a:"Der Oktopus (auch andere Tintenfische)"},
+  {q:"Welcher Vogel kann als einziger rückwärts fliegen?",a:"Der Kolibri"},
+  {q:"Welcher Baum wird oft als „König des deutschen Waldes“ bezeichnet und kann über 1000 Jahre alt werden?",a:"Die Eiche"}]},
+ {name:"Was war zuerst?",qs:[
+  {q:"Was gab es zuerst: das Telefon oder die Glühbirne?",a:"Das Telefon (1876), die Glühbirne folgte 1879",pts:300},
+  {q:"Was gab es zuerst: das Feuerzeug oder das Streichholz?",a:"Das Feuerzeug (um 1823), das Streichholz folgte um 1827",pts:300},
+  {q:"Was gab es zuerst: das Unternehmen Nintendo oder den Eiffelturm?",a:"Den Eiffelturm (März 1889), Nintendo wurde im September 1889 gegründet",pts:300},
+  {q:"Was gab es zuerst: das Römische Kaiserreich oder die Chinesische Mauer?",a:"Die Chinesische Mauer (erste Abschnitte ab dem 7. Jh. v. Chr.), das Kaiserreich begann 27 v. Chr.",pts:300}]}
+],
+cats2:[
+ {name:"Rekorde",qs:[
+  {q:"Welcher ist der höchste Berg Westeuropas?",a:"Mont Blanc"},
+  {q:"Wer hat die meisten olympischen Goldmedaillen der Welt gewonnen?",a:"Michael Phelps (23 Goldmedaillen)"},
+  {q:"Wie groß war der größte Mensch, der jemals gemessen wurde? (3 cm Toleranz)",a:"272 cm (Robert Wadlow)"},
+  {q:"Wie viele Hotdogs hat Joey Chestnut bei seinem Weltrekord in zehn Minuten gegessen? (3 Toleranz)",a:"83 Hotdogs"}]},
+ {name:"Wer bin ich?",qs:[
+  {q:"Ich bin ein berühmter Maler aus den Niederlanden und habe mir einen Teil meines eigenen Ohres abgeschnitten. Wer bin ich?",a:"Vincent van Gogh",img:"van-gogh.jpg"},
+  {q:"Ich bin ein amerikanischer Erfinder und wurde besonders durch seine Weiterentwicklung der elektrischen Glühbirne berühmt. Wer bin ich?",a:"Thomas Edison",img:"thomas-edison.jpg"},
+  {q:"Ich bin eine berühmte Wissenschaftlerin und erhielt als erste Frau einen Nobelpreis. Wer bin ich?",a:"Marie Curie",img:"marie-curie.jpg"},
+  {q:"Mein Gesicht ist auf dem 100-Dollar-Schein der USA abgebildet. Ich war Naturwissenschaftler und einer der Gründerväter der USA. Wer bin ich?",a:"Benjamin Franklin",img:"benjamin-franklin.jpg"}]},
+ {name:"Marken & Logos erraten",qs:[
+  {q:"Welche Marke ist auf dem Bild zu sehen?",a:"Chanel",img:"chanel.jpg"},
+  {q:"Welche Marke ist auf dem Bild zu sehen?",a:"Beats",img:"beats.jpg"},
+  {q:"Welche Marke ist auf dem Bild zu sehen?",a:"Lexus",img:"lexus.jpg"},
+  {q:"Welche Marke ist auf dem Bild zu sehen?",a:"Hermès",img:"hermes.jpg"}]},
+ {name:"Deutschland-Quiz",qs:[
+  {q:"Welche Stadt war vor der Wiedervereinigung die Hauptstadt der Bundesrepublik Deutschland?",a:"Bonn"},
+  {q:"Wie viele Städte in Deutschland sind gleichzeitig ein eigenes Bundesland und dessen Hauptstadt?",a:"3 – Berlin, Hamburg und Bremen."},
+  {q:"Welche Stadt hat dieses Kennzeichen?",a:"Heidelberg",img:"heidelberg-kennzeichen.jpg"},
+  {q:"Welches deutsche Bundesland hat die meisten Nachbarbundesländer?",a:"Niedersachsen (9 Nachbarbundesländer)"}]},
+ {name:"Redewendungen & Sprichwörter",qs:[
+  {q:"Wer anderen eine Grube gräbt, …",a:"… fällt selbst hinein."},
+  {q:"Lügen haben …",a:"… kurze Beine."},
+  {q:"Morgenstund hat …",a:"… Gold im Mund."},
+  {q:"Kleider machen …",a:"… Leute."}]},
+ {name:"Wahr oder falsch?",qs:[
+  {q:"Die Sahara ist die größte Wüste der Welt.",a:"Falsch – die Antarktis ist die größte Wüste der Welt.",pts:300},
+  {q:"Schmetterlinge schmecken mit ihren Füßen.",a:"Wahr.",pts:300},
+  {q:"Haie gab es schon vor den Dinosauriern.",a:"Wahr.",pts:300},
+  {q:"Ein Blitz kann heißer sein als die Oberfläche der Sonne.",a:"Wahr.",pts:300}]}
+]};
+
+/* ============================================================
+   HILFSFUNKTIONEN
+   ============================================================ */
+const ALL_TEAMS = ['t0','t1','t2','t3'];
+const COLORS = {t0:'#ff6b57', t1:'#3ddc97', t2:'#8f7bff', t3:'#4cc3ff'};
+const DEFAULT_NAMES = {t0:'Team Rot', t1:'Team Grün', t2:'Team Violett', t3:'Team Blau'};
+const nTeams = () => { const n=Number(S&&S.nTeams); return n>=2 && n<=4 ? n : 3; };
+const teamList = () => ALL_TEAMS.slice(0, nTeams());
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ls(k,v){
+  try{
+    if(v===undefined) return localStorage.getItem(k);
+    if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v);
+  }catch(e){ return null; }
+}
+function rid(){ const id = Math.random().toString(36).slice(2,10); ls('quiz_pid',id); return id; }
+function makeCode(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZ'; let c=''; for(let i=0;i<4;i++) c+=a[Math.floor(Math.random()*a.length)]; return c; }
+
+/* ============================================================
+   ZUSTAND
+   ============================================================ */
+let screen='splash', connState='connecting';
+let db=null, roomRef=null, code=null, role=null, S=null;
+let extraUrl='', diag=[], lastInput='';
+let lastSnd=0, firstSnap=true, audioReady=false, audBase='', audTry=0;
+let flash='', flashTimer=null, pendingRender=false, qOpen=false, prevAns=null;
+const form={code:'',name:''};
+const me={id:ls('quiz_pid')||rid(), name:ls('quiz_name')||''};
+function validCats(a){
+  return Array.isArray(a) && a.length===NC && a.every(c => c && typeof c.name==='string' && Array.isArray(c.qs) && c.qs.length===NR && c.qs.every(x => x && typeof x.q==='string' && typeof x.a==='string'));
+}
+const Q_VERSION='3'; // erhöhen, wenn DEFAULT_Q im Code geändert wurde: verwirft alte, im Browser gespeicherte Fragen
+if(ls('quiz_questions_v')!==Q_VERSION){ ls('quiz_questions',null); ls('quiz_questions_v',Q_VERSION); }
+let Q = (()=>{
+  try{
+    const j=JSON.parse(ls('quiz_questions'));
+    if(j && validCats(j.cats)) return {cats:j.cats, cats2: validCats(j.cats2) ? j.cats2 : DEFAULT_Q.cats2};
+  }catch(e){}
+  return DEFAULT_Q;
+})();
+function setFlash(t){
+  flash=t; render();
+  clearTimeout(flashTimer);
+  flashTimer=setTimeout(()=>{ flash=''; render(); },5000);
+}
+const tn = t => (S && S.teams && S.teams[t] && S.teams[t].name) || DEFAULT_NAMES[t] || t;
+const tscore = t => (S && S.teams && S.teams[t] && S.teams[t].score) || 0;
+const players = () => Object.entries((S&&S.players)||{}).map(([id,p]) => ({id, name:p.name, team:p.team}));
+const myTeam = () => (S && S.players && S.players[me.id] && S.players[me.id].team) || null;
+const teamTag = t => `<b style="color:${COLORS[t]}">${esc(tn(t))}</b>`;
+const rnd = () => (S && S.round) || 1;
+const mult = () => rnd()===2 ? 2 : 1;
+const catsOf = () => ((rnd()===2 ? (S&&S.cats2) : (S&&S.cats)) || []);
+const usedOf = () => ((rnd()===2 ? (S&&S.used2) : (S&&S.used)) || {});
+const usedPath = () => rnd()===2 ? 'used2' : 'used';
+const qCats = () => rnd()===2 ? Q.cats2 : Q.cats;
+const roundLine = () => 'Board '+rnd()+(rnd()===2 ? ', alle Punkte doppelt' : '');
+const gridOf = () => ((rnd()===2 ? (S&&S.grid2) : (S&&S.grid)) || null);
+const baseVal = (c,p) => { const g=gridOf(); return (g && g[c] && g[c][p]) || POINTS[p]; };
+const gridFrom = cats => cats.map(c => c.qs.map((x,p) => x.pts || POINTS[p]));
+
+/* ============================================================
+   VERBINDUNG
+   ============================================================ */
+function tryConnect(url,idx){
+  return new Promise(resolve=>{
+    let done=false, app=null, ref=null, cb=null;
+    try{
+      app = firebase.initializeApp({...FB_CONFIG, databaseURL:url}, 'db'+idx+'_'+Date.now());
+      const d = app.database();
+      ref = d.ref('.info/connected');
+      cb = ref.on('value', s=>{ if(s.val()===true && !done){ done=true; resolve({db:d,url}); } });
+      setTimeout(()=>{ if(!done){ done=true; try{ref.off('value',cb);}catch(e){} try{app.delete();}catch(e){} resolve(null); } }, 8000);
+    }catch(e){ resolve(null); }
+  });
+}
+
+function normUrl(v){
+  v=String(v||'').trim();
+  const m=v.match(/([a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:firebaseio\.com|firebasedatabase\.app))/i);
+  return m ? 'https://'+m[1].toLowerCase() : '';
+}
+async function diagnose(url){
+  try{
+    const r=await fetch(url+'/.json?shallow=true');
+    if(r.ok) return 'Datenbank erreichbar, aber die Live-Verbindung kommt nicht zustande';
+    if(r.status===401||r.status===403) return 'Zugriff von den Sicherheitsregeln verweigert (Regeln prüfen)';
+    if(r.status===404) return 'Datenbank nicht gefunden (URL oder Region falsch)';
+    return 'Antwort mit HTTP '+r.status;
+  }catch(e){ return 'Netzwerk blockiert oder keine Internetverbindung'; }
+}
+async function boot(){
+  connState='connecting'; diag=[]; render();
+  const urls=[extraUrl, DB_URL, ls('quiz_dburl'), ...CANDIDATES].filter((u,i,a)=>u && a.indexOf(u)===i);
+  for(let i=0;i<urls.length;i++){
+    const r = await tryConnect(urls[i], i);
+    if(r){ db=r.db; ls('quiz_dburl', r.url); break; }
+  }
+  if(!db){
+    diag = await Promise.all(urls.map(async u => ({url:u, msg:await diagnose(u)})));
+    connState='failed'; render(); return;
+  }
+  connState='ok';
+  /* Host-Link: ?host=GEHEIMWORT schaltet dieses Gerät als Host frei */
+  if(new URLSearchParams(location.search).get('host')===HOST_KEY){
+    ls('quiz_ishost','1'); hostOk=true; screen='home'; render(); return;
+  }
+  const rc=(new URLSearchParams(location.search).get('r')||'').toUpperCase().slice(0,4);
+  if(rc){ form.code=rc; form.name=me.name; screen='join'; render(); return; }
+  const pc=ls('quiz_playercode');
+  if(pc){
+    try{
+      const sn = await db.ref('rooms/'+pc+'/players/'+me.id).once('value');
+      if(sn.exists()){ enter(pc,'player'); return; }
+    }catch(e){}
+  }
+  screen='home'; render();
+}
+
+const HOST_KEY='nouaman-7k4q';  /* dein Geheimwort, frei änderbar */
+let hostOk=false;
+function isHost(){ return hostOk || ls('quiz_ishost')==='1'; }
+
+function enter(c,r){
+  code=c; role=r; screen=r; S=null; prevAns=null; firstSnap=true;
+  roomRef=db.ref('rooms/'+c);
+  roomRef.on('value', onValue);
+  render();
+}
+function leave(message){
+  if(roomRef) roomRef.off();
+  roomRef=null; S=null; role=null; code=null; screen='home';
+  if(message) setFlash(message); else render();
+}
+
+function onValue(snap){
+  S = snap.val();
+  if(!S){ leave('Dieser Raum existiert nicht mehr.'); return; }
+  const s = S.state || {};
+  const snd = s.snd || null;
+  if(firstSnap){ lastSnd = snd ? snd.n : 0; firstSnap=false; }
+  else if(snd && snd.n!==lastSnd){ lastSnd=snd.n; if(role!=='host') playSnd(snd); }
+  if(s.phase!=='question'){ const a=$('#snd'); if(a && !a.paused) a.pause(); }
+  if(s.phase==='question' && s.answering && !s.full && s.answering!==prevAns) beep();
+  prevAns = s.phase==='question' ? (s.answering||null) : null;
+  render();
+}
+
+function setAudio(file){
+  const a=$('#snd');
+  audBase=file.replace(/\.[^./]+$/,''); audTry=0;
+  a.src=file;
+}
+function playSnd(snd){
+  const a=$('#snd');
+  if(!snd.on){ a.pause(); return; }
+  setAudio(snd.file);
+  const pr=a.play();
+  if(pr && pr.catch) pr.catch(()=>{ if(audBase){ audioReady=false; setFlash('Ton blockiert. Tippe oben auf „Ton aktivieren“.'); } });
+}
+
+function beep(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext; const a=new C();
+    const o=a.createOscillator(), g=a.createGain();
+    o.type='square'; o.frequency.value=880; o.connect(g); g.connect(a.destination);
+    g.gain.setValueAtTime(.18,a.currentTime); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.45);
+    o.start(); o.stop(a.currentTime+.45); setTimeout(()=>a.close(),700);
+  }catch(e){}
+}
+
+/* ============================================================
+   SPIELLOGIK (Host)
+   ============================================================ */
+const setState = obj => roomRef.child('state').update(obj);
+const inc = (t,d) => roomRef.child('teams/'+t+'/score').transaction(v => (v||0)+d);
+function cellInfo(s){
+  if(!s.cell) return null;
+  const [c,p] = s.cell.split('_').map(Number);
+  const qc=qCats(); return {c,p,q:qc[c] && qc[c].qs[p]};
+}
+
+function startQ(c,p){
+  const qc=qCats(); const item = qc[c] && qc[c].qs[p];
+  if(!item){ roomRef.child('state/pickReq').remove(); return; }
+  const key = c+'_'+p;
+  roomRef.update({
+    [usedPath()+'/'+key]: true,
+    'state/phase':'question', 'state/cell':key, 'state/points':(item.pts||POINTS[p])*mult(),
+    'state/text':item.q, 'state/cat':catsOf()[c]||qc[c].name,
+    'state/answering':S.state.turn, 'state/full':true, 'state/buzzOpen':false,
+    'state/tried':null, 'state/reveal':null, 'state/result':null, 'state/notice':null, 'state/pickReq':null,
+    'state/img':item.img||null, 'state/audio':item.audio||null, 'state/snd':null
+  });
+}
+
+function finishQ(result){
+  const info = cellInfo(S.state);
+  setState({phase:'result', answering:null, buzzOpen:false, full:null, tried:null, notice:null,
+            reveal: info&&info.q ? info.q.a : '', result});
+}
+
+const act = {
+  /* Start */
+  toJoin(){ form.name=form.name||me.name; screen='join'; render(); },
+  toHome(){ screen='home'; render(); },
+  setUrl(){
+    const raw=($('#dburl').value||'').trim();
+    lastInput=raw;
+    const v=normUrl(raw);
+    if(!v){ setFlash('Das sieht nicht wie eine Datenbank-URL aus. Sie endet auf firebasedatabase.app oder firebaseio.com.'); return; }
+    extraUrl=v; ls('quiz_dburl',v);
+    boot();
+  },
+  async hostNew(){
+    if(!isHost()) return;
+    let c=null;
+    for(let i=0;i<6;i++){
+      const t=makeCode();
+      const sn=await db.ref('rooms/'+t).once('value');
+      if(!sn.exists()){ c=t; break; }
+    }
+    if(!c){ setFlash('Es konnte kein freier Raum angelegt werden. Bitte noch einmal versuchen.'); return; }
+    await db.ref('rooms/'+c).set({
+      created: firebase.database.ServerValue.TIMESTAMP,
+      cats: Q.cats.map(x=>x.name), grid: gridFrom(Q.cats),
+      nTeams: 3,
+      teams: {t0:{name:DEFAULT_NAMES.t0,score:0}, t1:{name:DEFAULT_NAMES.t1,score:0}, t2:{name:DEFAULT_NAMES.t2,score:0}, t3:{name:DEFAULT_NAMES.t3,score:0}},
+      state: {phase:'lobby', turn:'t0'}
+    });
+    ls('quiz_hostcode',c);
+    enter(c,'host');
+  },
+  hostResume(){ if(!isHost()) return; const c=ls('quiz_hostcode'); if(c) enter(c,'host'); },
+  async join(){
+    const c=($('#jcode').value||'').trim().toUpperCase();
+    const name=($('#jname').value||'').trim();
+    form.code=c; form.name=name;
+    if(c.length!==4 || !name){ setFlash('Bitte vierstelligen Raumcode und Namen eingeben.'); return; }
+    const sn=await db.ref('rooms/'+c).once('value');
+    if(!sn.exists()){ setFlash('Raum '+c+' nicht gefunden. Prüfe den Code.'); return; }
+    const room=sn.val(), pl=room.players||{};
+    let team = pl[me.id] && pl[me.id].team;
+    if(!team){
+      const list=ALL_TEAMS.slice(0, (room.nTeams>=2 && room.nTeams<=4) ? room.nTeams : 3);
+      const n={t0:0,t1:0,t2:0,t3:0};
+      Object.values(pl).forEach(p=>{ if(n[p.team]!=null) n[p.team]++; });
+      team = list.slice().sort((a,b)=>n[a]-n[b])[0];
+    }
+    await db.ref('rooms/'+c+'/players/'+me.id).set({name,team});
+    me.name=name; ls('quiz_name',name); ls('quiz_playercode',c);
+    enter(c,'player');
+  },
+  exit(){
+    if(role==='player' && roomRef){ roomRef.child('players/'+me.id).remove(); ls('quiz_playercode',null); }
+    leave();
+  },
+  copyLink(){
+    const link = location.href.split('?')[0].split('#')[0] + '?r=' + code;
+    if(navigator.clipboard) navigator.clipboard.writeText(link).then(()=>setFlash('Link kopiert.'),()=>setFlash(link));
+    else setFlash(link);
+  },
+
+  /* Teams */
+  setTeams(d){
+    const n=Number(d.n);
+    if(!roomRef || !(n>=2 && n<=4) || ((S.state||{}).phase!=='lobby')) return;
+    const list=ALL_TEAMS.slice(0,n);
+    const cnt={}; list.forEach(t=>cnt[t]=0);
+    const upd={nTeams:n};
+    const pl=players();
+    pl.filter(p=>cnt[p.team]!=null).forEach(p=>cnt[p.team]++);
+    pl.filter(p=>cnt[p.team]==null).forEach(p=>{
+      const t=list.slice().sort((a,b)=>cnt[a]-cnt[b])[0];
+      cnt[t]++; upd['players/'+p.id+'/team']=t;
+    });
+    roomRef.update(upd);
+  },
+  switchTeam(d){ roomRef.child('players/'+me.id+'/team').set(d.t); },
+  move(d){ roomRef.child('players/'+d.p+'/team').set(d.t); },
+  kick(d){ roomRef.child('players/'+d.p).remove(); },
+  adj(d){ inc(d.t, Number(d.d)); },
+
+  /* Spielablauf */
+  start(){ setState({phase:'board', turn:'t0'}); },
+  pick(d){
+    const s=S.state||{};
+    if(s.phase!=='board' || usedOf()[d.key]) return;
+    if(role==='host') startQ(Number(d.c), Number(d.p));
+  },
+  nextTurn(){
+    const s=S.state;
+    { const L=teamList(); setState({turn:L[(L.indexOf(s.turn)+1)%L.length]}); }
+  },
+  buzz(){
+    const mt=myTeam(); if(!mt) return;
+    if(navigator.vibrate) navigator.vibrate(60);
+    roomRef.child('state').transaction(s=>{
+      if(!s || s.phase!=='question' || !s.buzzOpen || s.answering) return;
+      if(s.tried && s.tried[mt]) return;
+      s.answering=mt; s.buzzOpen=false; s.full=false;
+      return s;
+    }, ()=>{}, false);
+  },
+  correct(){
+    const s=S.state, t=s.answering; if(!t) return;
+    const d = s.full ? s.points : s.points/2;
+    inc(t,d);
+    finishQ(`${tn(t)} hat richtig geantwortet: +${d} Punkte.`);
+  },
+  wrong(){
+    const s=S.state, t=s.answering; if(!t) return;
+    const d=s.points/2;
+    inc(t,-d);
+    const tried=Object.assign({}, s.tried||{}); tried[t]=true;
+    if(teamList().every(x=>tried[x])){
+      finishQ(`${tn(t)} lag falsch: −${d} Punkte. Alle Teams waren dran, die Frage verfällt.`);
+    }else{
+      setState({answering:null, buzzOpen:true, full:false, tried, notice:`${tn(t)} lag falsch: −${d} Punkte.`});
+    }
+  },
+  expire(){ finishQ('Niemand hat die Frage gelöst. Sie verfällt.'); },
+  next(){
+    const used=Object.keys(usedOf()).length;
+    const L=teamList(); const turn=L[(L.indexOf(S.state.turn)+1)%L.length];
+    setState({phase: used>=NC*NR ? (rnd()===2 ? 'end' : 'round_end') : 'board', turn,
+      cell:null, text:null, cat:null, points:null, reveal:null, result:null, tried:null, notice:null, answering:null, full:null, buzzOpen:null, pickReq:null, img:null, audio:null, snd:null});
+  },
+  unlock(){
+    const a=$('#snd');
+    audBase='';
+    a.src='data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    const ok=()=>{ a.pause(); audioReady=true; render(); };
+    const pr=a.play();
+    if(pr && pr.then) pr.then(ok).catch(()=>setFlash('Ton konnte nicht aktiviert werden. Prüfe, ob das Gerät auf lautlos steht.'));
+    else ok();
+  },
+  sndPlay(){
+    const s=S.state||{}; if(!s.audio) return;
+    setAudio(s.audio);
+    const pr=$('#snd').play();
+    if(pr && pr.catch) pr.catch(()=>{});
+    setState({snd:{file:s.audio, n:Date.now(), on:true}});
+  },
+  sndStop(){
+    const s=S.state||{}; if(!s.audio) return;
+    $('#snd').pause();
+    setState({snd:{file:s.audio, n:Date.now(), on:false}});
+  },
+  startRound2(){
+    roomRef.update({
+      round:2, cats2:Q.cats2.map(c=>c.name), grid2:gridFrom(Q.cats2), used2:null,
+      state:{phase:'board', turn:(S.state&&S.state.turn)||'t0'}
+    });
+  },
+  endGame(){ setState({phase:'end'}); },
+  restart(){
+    roomRef.update({
+      used:null, used2:null, round:1, cats:Q.cats.map(c=>c.name), grid:gridFrom(Q.cats),
+      'teams/t0/score':0, 'teams/t1/score':0, 'teams/t2/score':0, 'teams/t3/score':0,
+      state:{phase:'board', turn:'t0'}
+    });
+  },
+
+  /* Fragen */
+  saveQ(){
+    try{
+      const get = id => { const j=JSON.parse($(id).value); return Array.isArray(j) ? j : j.cats; };
+      const c1=get('#qjson1'), c2=get('#qjson2');
+      if(!validCats(c1)) throw new Error('Board 1 braucht genau 6 Kategorien mit je 4 Fragen (q und a).');
+      if(!validCats(c2)) throw new Error('Board 2 braucht genau 6 Kategorien mit je 4 Fragen (q und a).');
+      Q={cats:c1, cats2:c2}; ls('quiz_questions',JSON.stringify(Q));
+      if(roomRef){
+        roomRef.child('cats').set(c1.map(c=>c.name));
+        roomRef.child('grid').set(gridFrom(c1));
+        if(S && S.cats2){ roomRef.child('cats2').set(c2.map(c=>c.name)); roomRef.child('grid2').set(gridFrom(c2)); }
+      }
+      setFlash('Fragen gespeichert.');
+    }catch(e){ setFlash('Ungültiges Format: '+e.message); }
+  },
+  resetQ(){
+    Q=DEFAULT_Q; ls('quiz_questions',null);
+    if(roomRef){
+      roomRef.child('cats').set(Q.cats.map(c=>c.name));
+      roomRef.child('grid').set(gridFrom(Q.cats));
+      if(S && S.cats2){ roomRef.child('cats2').set(Q.cats2.map(c=>c.name)); roomRef.child('grid2').set(gridFrom(Q.cats2)); }
+    }
+    setFlash('Testfragen wiederhergestellt.');
+  }
+};
+
+/* ============================================================
+   ANSICHTEN
+   ============================================================ */
+function scoreHTML(host){
+  const s=S.state||{};
+  const showTurn = s.phase==='board' || s.phase==='question' || s.phase==='result';
+  return `<div class="teams" style="--n:${nTeams()}">` + teamList().map(t=>{
+    const sc=tscore(t);
+    return `<div class="team ${showTurn&&s.turn===t?'turn':''}" style="--c:${COLORS[t]}">
+      <div class="tname">${esc(tn(t))}</div>
+      <div class="tsub">${showTurn&&s.turn===t?'am Zug':''}</div>
+      <div class="score ${sc<0?'neg':''}">${sc}</div>
+      ${host?`<div class="adj"><button class="btn sec small" data-act="adj" data-t="${t}" data-d="-100" aria-label="100 Punkte abziehen">−100</button><button class="btn sec small" data-act="adj" data-t="${t}" data-d="100" aria-label="100 Punkte geben">+100</button></div>`:''}
+    </div>`;
+  }).join('') + `</div>`;
+}
+
+function boardHTML(canPick){
+  const cats=catsOf(), used=usedOf(), m=mult();
+  let h='<div class="board">';
+  for(let c=0;c<NC;c++) h+=`<div class="cat">${esc(cats[c]||('Kategorie '+(c+1)))}</div>`;
+  for(let p=0;p<NR;p++) for(let c=0;c<NC;c++){
+    const key=c+'_'+p, v=baseVal(c,p)*m;
+    if(used[key]) h+=`<button class="cell used" disabled aria-label="${esc(cats[c]||'')} für ${v}, bereits gespielt">${v}</button>`;
+    else h+=`<button class="cell" data-act="pick" data-c="${c}" data-p="${p}" data-key="${key}" ${canPick?'':'disabled'} aria-label="${esc(cats[c]||'')} für ${v}">${v}</button>`;
+  }
+  return h+'</div>';
+}
+
+function qStatus(s){
+  let h='';
+  if(s.notice) h+=`<p class="notice">${esc(s.notice)}</p>`;
+  if(s.answering) h+=`<p class="status">${teamTag(s.answering)} antwortet – ${s.full?'volle Punkte':'halbe Punkte'}</p>`;
+  else if(s.buzzOpen) h+=`<p class="status">Der Buzzer ist offen. Wer weiß es?</p>`;
+  return h;
+}
+
+function imgHTML(s){ return s.img ? `<img class="qimg" src="${esc(s.img)}" alt="Bild zur Frage">` : ''; }
+
+function questionCard(s, host){
+  const info=cellInfo(s);
+  const showImageNow = s.cat !== "Wer bin ich?";
+  let h=`<div class="qcard"><div class="qmeta">${esc(s.cat)} für ${s.points} Punkte</div><div class="qtext">${esc(s.text)}</div>${showImageNow ? imgHTML(s) : ""}${qStatus(s)}`;
+  if(host && info && info.q) h+=`<div class="answer">Antwort (nur für dich): <b>${esc(info.q.a)}</b></div>`;
+  if(!host && s.audio) h+=`<p class="muted">Audiofrage: Der Host startet den Ton auf allen Geräten.</p>`;
+  if(host){
+    const half=s.points/2;
+    if(s.audio) h+=`<div class="row" style="margin-bottom:12px"><button class="btn sec" data-act="sndPlay">Ton abspielen</button><button class="btn sec" data-act="sndStop">Ton stoppen</button></div>`;
+    h+=`<div class="row">`;
+    if(s.answering){
+      h+=`<button class="btn good" data-act="correct">Richtig (+${s.full?s.points:half})</button>`;
+      h+=`<button class="btn bad" data-act="wrong">Falsch (−${half})</button>`;
+    }else{
+      h+=`<button class="btn sec" data-act="expire">Frage verfällt</button>`;
+    }
+    h+=`</div>`;
+    if(s.answering) h+=`<p class="muted" style="margin-top:12px">Keine Antwort zählt als falsch. Danach öffnet der Buzzer für die übrigen Teams.</p>`;
+  }
+  return h+`</div>`;
+}
+
+function resultCard(s, host){
+  return `<div class="qcard"><div class="qmeta">${esc(s.cat)} für ${s.points} Punkte</div>
+    <div class="qtext">${esc(s.text)}</div>${imgHTML(s)}
+    <div class="answer">Antwort: <b>${esc(s.reveal)}</b></div>
+    <p class="status">${esc(s.result)}</p>
+    ${host?`<button class="btn" data-act="next">Weiter zum Spielbrett</button>`:`<p class="muted">Der Host geht gleich weiter.</p>`}
+  </div>`;
+}
+
+function endHTML(host){
+  const r=teamList().slice().sort((a,b)=>tscore(b)-tscore(a));
+  const top=tscore(r[0]);
+  const winners=r.filter(t=>tscore(t)===top);
+  return `<div class="card"><h2 style="margin-top:0">Spielende</h2>
+    <p class="big">${winners.length>1?'Gleichstand: ':'Gewonnen hat '}${winners.map(teamTag).join(' und ')}</p>
+    ${r.map((t,i)=>`<div class="rank"><span>${i+1}.</span><span><span class="dot" style="--c:${COLORS[t]}"></span>${esc(tn(t))}</span><span class="score ${tscore(t)<0?'neg':''}">${tscore(t)}</span></div>`).join('')}
+    ${host?`<div class="row" style="margin-top:16px"><button class="btn" data-act="restart">Neues Spiel mit denselben Teams</button></div>`:''}
+  </div>`;
+}
+
+function teamColumns(host){
+  const pl=players();
+  return `<div class="cols" style="--n:${nTeams()}">` + teamList().map(t=>{
+    const mem=pl.filter(p=>p.team===t);
+    return `<div class="col" style="--c:${COLORS[t]}">
+      ${host?`<label for="tn_${t}" style="margin:0 0 6px">Teamname</label><input id="tn_${t}" data-name="${t}" value="${esc(tn(t))}" maxlength="24">`:`<div class="tname">${esc(tn(t))}</div>`}
+      <p class="muted" style="margin:10px 0 2px">${mem.length} ${mem.length===1?'Mitspieler':'Mitspieler'}</p>
+      ${mem.map(p=>`<div class="pl"><span>${esc(p.name)}${p.id===me.id?' (du)':''}</span>${host?`<span class="row" style="gap:4px">${teamList().filter(x=>x!==t).map(x=>`<button class="btn sec small" data-act="move" data-p="${p.id}" data-t="${x}" style="border-color:${COLORS[x]}" aria-label="${esc(p.name)} zu ${esc(tn(x))}">→ ${esc(tn(x))}</button>`).join('')}<button class="btn sec small" data-act="kick" data-p="${p.id}" aria-label="${esc(p.name)} entfernen">✕</button></span>`:''}</div>`).join('')}
+    </div>`;
+  }).join('') + `</div>`;
+}
+
+function editorHTML(){
+  return `<details id="qd" ${qOpen?'open':''}><summary>Fragen bearbeiten</summary>
+    <p class="muted">Pro Board genau 6 Kategorien mit je 4 Fragen. Die Felder sind 100, 200, 300 und 500 Punkte wert, in Board 2 doppelt. <b>q</b> ist die Frage, <b>a</b> die Antwort. Optional pro Frage: <b>img</b> (Bilddatei), <b>audio</b> (Audiodatei) und <b>pts</b> (eigene Punktzahl, z. B. 300).</p>
+    <label for="qjson1">Board 1</label>
+    <textarea id="qjson1" spellcheck="false">${esc(JSON.stringify(Q.cats,null,1))}</textarea>
+    <label for="qjson2">Board 2</label>
+    <textarea id="qjson2" spellcheck="false">${esc(JSON.stringify(Q.cats2,null,1))}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" data-act="saveQ">Fragen speichern</button><button class="btn sec" data-act="resetQ">Testfragen wiederherstellen</button></div>
+    <p class="muted">Die Fragen bleiben nur in diesem Browser gespeichert. Mitspieler sehen eine Frage erst, wenn du sie freigibst.</p>
+  </details>`;
+}
+
+function hostHTML(){
+  const s=S.state||{};
+  const link=location.href.split('?')[0].split('#')[0]+'?r='+code;
+  let main='';
+  if(s.phase==='lobby'){
+    main=`<h2>Teams einteilen</h2>
+      <div class="row" style="margin-bottom:12px"><span>Anzahl Teams:</span>${[2,3,4].map(n=>`<button class="btn small ${nTeams()===n?'':'sec'}" data-act="setTeams" data-n="${n}" aria-pressed="${nTeams()===n}">${n}</button>`).join('')}</div>
+      <p class="muted">Mitspieler öffnen diese Seite, tippen auf „Mitspielen“ und geben den Raumcode ein. Sie landen automatisch im kleinsten Team. Du kannst sie verschieben.</p>
+      ${teamColumns(true)}
+      <div class="row" style="margin-top:18px"><button class="btn" data-act="start">Spiel starten</button></div>`;
+  }else if(s.phase==='board'){
+    main=`${scoreHTML(true)}
+      <p class="muted" style="margin:0">${roundLine()}</p><p class="status" style="margin-top:4px">${teamTag(s.turn)} sucht ein Feld aus. Du tippst es für das Team an.</p>
+      ${boardHTML(true)}
+      <div class="row" style="margin-top:16px"><button class="btn sec" data-act="nextTurn">Anderes Team am Zug</button>${rnd()===1?'<button class="btn sec" data-act="startRound2">Zu Board 2 (doppelte Punkte)</button>':''}<button class="btn sec" data-act="endGame">Spiel beenden</button></div>`;
+  }else if(s.phase==='question'){
+    main=`${scoreHTML(true)}${questionCard(s,true)}`;
+  }else if(s.phase==='result'){
+    main=`${scoreHTML(true)}${resultCard(s,true)}`;
+  }else if(s.phase==='round_end'){
+    main=`${scoreHTML(true)}<div class="card"><h2 style="margin-top:0">Board 1 ist durch</h2><p>Der Punktestand bleibt. In Board 2 zählt jedes Feld doppelt: 200 bis 1000 Punkte.</p><div class="row"><button class="btn" data-act="startRound2">Board 2 starten</button><button class="btn sec" data-act="endGame">Spiel beenden</button></div></div>`;
+  }else if(s.phase==='end'){
+    main=endHTML(true);
+  }
+  return `<div class="top"><h1>Quizduell · Host</h1>
+      <div class="row"><span class="chip">Raumcode<b>${esc(code)}</b></span><button class="btn sec small" data-act="copyLink">Link kopieren</button><button class="btn sec small" data-act="toHome">Raum verlassen</button></div></div>
+    ${flash?`<div class="banner" role="status">${esc(flash)}</div>`:''}
+    ${main}${editorHTML()}`;
+}
+
+function playerHTML(){
+  const s=S.state||{}, mt=myTeam();
+  if(!mt){ return `<div class="top"><h1>Quizduell</h1></div><p>Du wurdest aus dem Raum entfernt.</p><button class="btn" data-act="exit">Zurück</button>`; }
+  let main='';
+  if(s.phase==='lobby'){
+    main=`<h2>Warten auf den Start</h2>
+      <p>Du spielst in ${teamTag(mt)}. Der Host startet gleich das Spiel.</p>
+      <div class="row">${teamList().filter(t=>t!==mt).map(t=>`<button class="btn sec" data-act="switchTeam" data-t="${t}" style="border-color:${COLORS[t]}">Zu ${esc(tn(t))} wechseln</button>`).join('')}</div>
+      <div style="margin-top:16px">${teamColumns(false)}</div>`;
+  }else if(s.phase==='board'){
+    const mine=s.turn===mt;
+    main=`${scoreHTML(false)}<p class="muted" style="margin:0">${roundLine()}</p><p class="status" style="margin-top:4px">${mine?'Euer Zug. Sagt dem Host, welches Feld ihr wollt.':teamTag(s.turn)+' sucht ein Feld aus.'}</p>${boardHTML(false)}`;
+  }else if(s.phase==='question'){
+    let act2='';
+    const tried=s.tried&&s.tried[mt];
+    if(s.answering===mt) act2=`<p class="big" style="text-align:center">Ihr seid dran. Antwortet laut!</p>`;
+    else if(s.buzzOpen && !tried) act2=`<div class="buzzwrap" style="--c:${COLORS[mt]}"><button class="buzz" data-act="buzz">BUZZ</button></div>`;
+    else if(s.buzzOpen) act2=`<p class="muted" style="text-align:center">Ihr wart schon dran. Jetzt buzzern die anderen Teams.</p>`;
+    else if(s.answering) act2=`<p class="muted" style="text-align:center">Der Buzzer öffnet, falls ${esc(tn(s.answering))} falsch liegt oder keine Antwort hat.</p>`;
+    main=`${scoreHTML(false)}${questionCard(s,false)}${act2}`;
+  }else if(s.phase==='result'){
+    main=`${scoreHTML(false)}${resultCard(s,false)}`;
+  }else if(s.phase==='round_end'){
+    main=`${scoreHTML(false)}<div class="card"><h2 style="margin-top:0">Board 1 ist durch</h2><p>Gleich startet Board 2. Dort zählen alle Punkte doppelt.</p></div>`;
+  }else if(s.phase==='end'){
+    main=endHTML(false);
+  }
+  return `<div class="top"><h1>Quizduell</h1>
+      <div class="row"><span class="chip" style="border-color:${COLORS[mt]}">${esc(tn(mt))}</span><span class="chip">Raum<b>${esc(code)}</b></span><button class="btn sec small" data-act="exit">Verlassen</button></div></div>
+    ${flash?`<div class="banner" role="status">${esc(flash)}</div>`:''}
+    ${audioReady?'':`<div class="row" style="margin-bottom:14px"><button class="btn sec small" data-act="unlock">Ton aktivieren</button><span class="muted">Einmal tippen, damit Audiofragen auf diesem Gerät laufen.</span></div>`}${main}`;
+}
+
+function homeHTML(){
+  const hc=ls('quiz_hostcode');
+  return `<div class="home"><h1 class="display">Quizduell</h1>
+    <p class="muted">hosted by Nouaman</p>
+    ${flash?`<div class="banner" role="status">${esc(flash)}</div>`:''}
+    ${isHost()?'<button class="btn" data-act="hostNew">Spiel leiten</button>':''}
+    ${hc&&isHost()?`<button class="btn sec" data-act="hostResume">Raum ${esc(hc)} fortsetzen</button>`:''}
+    <button class="btn sec" data-act="toJoin">Mitspielen</button></div>`;
+}
+
+function joinHTML(){
+  return `<div class="home"><h1 class="display">Mitspielen</h1>
+    ${flash?`<div class="banner" role="status">${esc(flash)}</div>`:''}
+    <div style="text-align:left">
+    <label for="jcode">Raumcode</label>
+    <input id="jcode" value="${esc(form.code)}" maxlength="4" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.3em;font-size:26px;text-align:center">
+    <label for="jname">Dein Name</label>
+    <input id="jname" value="${esc(form.name)}" maxlength="20" autocomplete="nickname"></div>
+    <button class="btn" data-act="join">Beitreten</button>
+    <button class="btn sec" data-act="toHome">Zurück</button></div>`;
+}
+
+function splashHTML(){
+  if(connState==='failed'){
+    return `<div class="home"><h1 class="display">Keine Verbindung</h1>
+      <p>Die Datenbank ist nicht erreichbar. Öffne in der Firebase-Konsole <b>Build → Realtime Database</b> und kopiere die URL, die oben über den Daten steht. Trage sie hier ein:</p>
+      ${flash?`<div class="banner" role="status">${esc(flash)}</div>`:''}
+      <div style="text-align:left"><label for="dburl">Datenbank-URL</label><input id="dburl" value="${esc(lastInput)}" placeholder="https://…firebasedatabase.app" autocomplete="off"></div>
+      <button class="btn" data-act="setUrl">Verbinden</button>
+      ${diag.length?`<div class="card" style="margin-top:18px;text-align:left"><p style="margin-top:0"><b>Testergebnis</b></p>${diag.map(d=>`<p style="overflow-wrap:anywhere;margin:8px 0"><span class="muted">${esc(d.url)}</span><br>${esc(d.msg)}</p>`).join('')}<p class="muted">Steht überall „Netzwerk blockiert“, öffnest du die Datei vermutlich in einer Vorschau, die externe Verbindungen sperrt. Lade sie dann über Netlify, GitHub Pages oder direkt im Browser.</p></div>`:''}</div>`;
+  }
+  return `<div class="home"><h1 class="display">Quizduell</h1><p class="muted">Verbinde mit der Datenbank … das kann bis zu 30 Sekunden dauern.</p></div>`;
+}
+
+function view(){
+  if(screen==='splash') return splashHTML();
+  if(screen==='home') return homeHTML();
+  if(screen==='join') return joinHTML();
+  if(!S) return `<p class="muted">Lade Spiel …</p>`;
+  return role==='host' ? hostHTML() : playerHTML();
+}
+
+function render(){
+  const app=$('#app');
+  const ae=document.activeElement;
+  if(ae && (ae.tagName==='INPUT'||ae.tagName==='TEXTAREA') && app.contains(ae)){ pendingRender=true; return; }
+  pendingRender=false;
+  app.innerHTML=view();
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+document.addEventListener('click', e=>{
+  const el=e.target.closest('[data-act]');
+  if(!el || el.disabled) return;
+  const f=act[el.dataset.act];
+  if(f) f(el.dataset, el);
+});
+document.addEventListener('change', e=>{
+  const el=e.target;
+  if(el.dataset && el.dataset.name && roomRef){
+    const t=el.dataset.name;
+    roomRef.child('teams/'+t+'/name').set((el.value||'').trim() || DEFAULT_NAMES[t]);
+  }
+});
+document.addEventListener('focusout', ()=>{ if(pendingRender) setTimeout(()=>{ if(pendingRender) render(); }, 400); });
+document.addEventListener('toggle', e=>{ if(e.target && e.target.id==='qd') qOpen=e.target.open; }, true);
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && (e.target.id==='jcode' || e.target.id==='jname')) act.join();
+});
+
+document.addEventListener('error', e=>{
+  const t=e.target;
+  if(t && t.tagName==='IMG' && t.classList.contains('qimg')){
+    const exts=['jpg','jpeg','png','webp','JPG','JPEG','PNG'];
+    const i=Number(t.dataset.i||0);
+    const base=t.dataset.base || (t.getAttribute('src')||'').replace(/\.[^./]+$/,'');
+    t.dataset.base=base;
+    if(i<exts.length){ t.dataset.i=i+1; t.src=base+'.'+exts[i]; return; }
+    t.alt='Bild nicht gefunden: '+base; t.classList.add('broken');
+  }
+}, true);
+$('#snd').addEventListener('error', ()=>{
+  const a=$('#snd');
+  if(!audBase) return;
+  const exts=['mp3','m4a','wav','ogg','aac'];
+  if(audTry<exts.length){ a.src=audBase+'.'+exts[audTry++]; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); }
+  else { setFlash('Audiodatei nicht gefunden: '+audBase); audBase=''; }
+});
+
+boot();
+</script>
+</body>
+</html>
